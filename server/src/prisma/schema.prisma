@@ -1,0 +1,52 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql" // eller "postgresql", "sqlite", etc.
+  url      = env("DATABASE_URL")
+}
+
+enum TaskStatus {
+  to_do
+  in_progress
+  blocked
+  done
+}
+
+model User {
+  id                String    @id @default(cuid())
+  name              String
+  email             String    @unique
+  passwordHash      String
+  role              Role      @default(USER)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  tasks             Task[]    @relation("AssignedTasks")
+  finishedTasks     Task[]    @relation("FinishedByTasks")
+  // För lösenordsåterställning (VG)
+  resetToken        String?   @unique
+  resetTokenExpires DateTime?
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model Task {
+  id          String     @id @default(cuid())
+  title       String
+  description String
+  status      TaskStatus @default(to_do)
+  createdAt   DateTime   @default(now())
+  finishedAt  DateTime?
+
+  // tilldelning
+  assignedTo   String?
+  assignedUser User?   @relation("AssignedTasks", fields: [assignedTo], references: [id], onDelete: SetNull)
+
+  // VG: finishedBy
+  finishedBy String?
+  finisher   User?   @relation("FinishedByTasks", fields: [finishedBy], references: [id], onDelete: SetNull)
+}
